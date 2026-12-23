@@ -1,0 +1,61 @@
+﻿@page "/"
+@inject GameSettings GameSettings
+
+<PageTitle>Home</PageTitle>
+
+<h1>HMAC of computer's move:</h1>
+<h2 class="text-break mb-3">
+    @Convert.ToHexString(computerMove.Hmac)
+</h2>
+
+<div>
+    @for (var i = 0; i < moves.Count; i++)
+    {
+        var index = i;
+        <button class="btn btn-primary me-2" disabled="@(result is not null)" @onclick="() => SelectMove(index)">
+            @moves[index]
+        </button>
+    }
+</div>
+
+@if (result != null)
+{
+    <h2>Result:</h2>
+    <p>@result</p>
+    <p>Player move -> @moves[playerMove!.Value]</p>
+    <p>Computer move -> @moves[computerMove.Move]</p>
+    <p>Key -> @Convert.ToHexString(computerMove.Key)</p>
+    
+    <button class="btn btn-primary" @onclick="Reset">Play Again</button>
+}
+
+
+
+
+@code
+{
+    private int? playerMove;
+    private ComputerMove computerMove = null!;
+    private readonly IReadOnlyList<string> moves = ["Rock", "Paper", "Scissors"];
+    private GameResult? result;
+
+    protected override void OnInitialized()
+    {
+        computerMove = new ComputerMove(moves);
+    }
+
+    protected void SelectMove(int move)
+    {
+        playerMove = move;
+        result = GameRules.Play(move, computerMove.Move, moves.Count);
+    }
+
+    protected void Reset()
+    {
+        playerMove = null;
+        result = null;
+        computerMove = new ComputerMove(moves);
+    }
+}
+
+
