@@ -1,0 +1,95 @@
+﻿@page "/"
+@inject GameSettings GameSettings
+
+<PageTitle>Play</PageTitle>
+
+<div class="text-center py-4">
+    @if (!GameSettings.IsValid)
+    {
+        <div class="alert alert-warning">
+            Invalid settings. Please <a href="/settings" class="alert-link">fix your settings</a> before playing.
+        </div>
+    }
+    else if (computerMove is not null)
+    {
+        <div class="mt-4 small text-muted">
+            HMAC of computer's move : <code class="text-break">@Convert.ToHexStringLower(computerMove.Hmac)</code>
+        </div>
+        <div class="d-flex justify-content-center flex-wrap gap-3 my-4">
+            @for (var i = 0; i < GameSettings.Moves.Count; i++)
+            {
+                var index = i;
+                <button class="btn btn-primary btn-lg px-4 py-3"
+                        disabled="@(result is not null)"
+                        @onclick="() => SelectMove(index)">
+                    @GameSettings.Moves[index]
+                </button>
+            }
+        </div>
+        @if (result is not null)
+        {
+            <div class="my-4">
+                <h1 class="display-4 fw-bold @GetResultClass(result.Value)">
+                    @GetResultText(result.Value)
+                </h1>
+                <p class="fs-5 mb-1">You chose <strong>@GameSettings.Moves[playerMove!.Value]</strong></p>
+                <p class="fs-5 mb-3">Computer chose <strong>@GameSettings.Moves[computerMove.Move]</strong></p>
+
+                <button class="btn btn-outline-primary btn-lg" @onclick="Reset">Play Again</button>
+            </div>
+
+            <div class="mt-4 small text-muted">
+                <div>Key (hex): <code class="text-break">@Convert.ToHexStringLower(computerMove.Key)</code></div>
+                <div class="mt-1">
+                    Verify fairness in
+                    <a href="https://gchq.github.io/CyberChef/#recipe=HMAC(%7B'option':'Hex','string':''%7D,'SHA256')" target="_blank" rel="noopener noreferrer">CyberChef</a>:
+                    HMAC, SHA-256, key in <strong>Hex</strong>, message is the computer's move name.
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@code
+{
+    private int? playerMove;
+    private ComputerMove? computerMove;
+    private GameResult? result;
+
+    protected override void OnInitialized()
+    {
+        if (GameSettings.IsValid)
+        {
+            computerMove = new ComputerMove(GameSettings.Moves);
+        }
+    }
+
+    protected void SelectMove(int move)
+    {
+        if (computerMove is null) return;
+        playerMove = move;
+        result = GameRules.Play(move, computerMove.Move, GameSettings.Moves.Count);
+    }
+
+    protected void Reset()
+    {
+        playerMove = null;
+        result = null;
+        computerMove = new ComputerMove(GameSettings.Moves);
+    }
+    
+    private static string GetResultText(GameResult r) => r switch
+    {
+        GameResult.Win => "You win!",
+        GameResult.Lose => "You lose!",
+        _ => "Draw!"
+    };
+    
+    private static string GetResultClass(GameResult r) => r switch
+    {
+        GameResult.Win => "text-success",
+        GameResult.Lose => "text-danger",
+        _ => "text-secondary"
+    };
+}
+

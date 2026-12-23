@@ -13,7 +13,7 @@ public class ComputerMove
     {
         Move = RandomNumberGenerator.GetInt32(moves.Count);
         Key = RandomNumberGenerator.GetBytes(32);
-        var moveName = moves[Move];
+        var moveName = moves[Move].Trim();
         var moveBytes = Encoding.UTF8.GetBytes(moveName);
         Hmac = HMACSHA256.HashData(Key, moveBytes);
     }
