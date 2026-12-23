@@ -5,6 +5,55 @@
 
 <h1>Settings</h1>
 
+@if (!GameSettings.IsValid)
+{
+    <div class="alert alert-warning">
+        You need an odd number of moves and at least 3, with no empty or duplicate names.
+    </div>
+}
+
+@for (var i = 0; i < GameSettings.Moves.Count; i++)
+{
+    var index = i;
+    <div class="d-flex align-items-center gap-2 mb-2"
+         draggable="true"
+         @ondragstart="() => StartDrag(index)"
+         @ondragover:preventDefault
+         @ondrop="() => DropDrag(index)">
+        <span style="cursor: grab;">☰</span>
+        <input class="form-control" @bind="GameSettings.Moves[index]" />
+        <button class="btn btn-outline-danger" @onclick="() => DeleteMove(index)">Remove</button>
+    </div>
+}
+
+<button class="btn btn-primary mt-2" @onclick="CreateMove">Add move</button>
+
 @code {
+    private int? _dragIndex;
     
+    protected void DeleteMove(int index)
+    {
+        GameSettings.Moves.RemoveAt(index);
+    }
+
+    protected void CreateMove()
+    {
+        GameSettings.Moves.Add(MoveNameGenerator.Generate(GameSettings.Moves));
+    }
+    
+    private void StartDrag(int index)
+    {
+        _dragIndex = index;
+    }
+
+    protected void DropDrag(int targetIndex)
+    {
+        if(_dragIndex is null || _dragIndex.Value == targetIndex)
+            return;
+
+        var item = GameSettings.Moves[_dragIndex.Value];
+        GameSettings.Moves.RemoveAt(_dragIndex.Value);
+        GameSettings.Moves.Insert(targetIndex, item);
+        _dragIndex = null;
+    }
 }
